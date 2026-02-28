@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Election Denier Dashboard — 2026 Battleground States</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --tier1: #c0392b; --tier1-light: #f9e0de;
+    --tier2: #e67e22; --tier2-light: #fdebd0;
+    --tier3: #f1c40f; --tier3-light: #fef9e7;
+    --tier4: #95a5a6; --tier4-light: #f2f3f4;
+    --tier5: #27ae60; --tier5-light: #e9f7ef;
+    --lk-f: #1b4f72; --lk-f-light: #d4e6f1;
+    --lk-c: #7d3c98; --lk-c-light: #e8daef;
+    --lk-l: #943126; --lk-l-light: #fadbd8;
+    --lk-e: #616a6b; --lk-e-light: #eaecee;
+    --lk-i: #1e8449; --lk-i-light: #d5f5e3;
+    --bg: #f8f9fa; --surface: #ffffff; --border: #dee2e6;
+    --text: #212529; --text-muted: #6c757d;
+    --header-bg: #1a1a2e; --header-text: #ffffff;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+  header { background: var(--header-bg); color: var(--header-text); padding: 20px 24px; }
+  header h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; }
+  header p { font-size: 0.85rem; color: #a0aec0; margin-top: 4px; }
+  .last-updated { font-size: 0.78rem; color: #718096; margin-top: 6px; }
+
+  .summary-bar { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .summary-card { display: flex; flex-direction: column; align-items: center; padding: 10px 18px; border-radius: 8px; min-width: 90px; border: 1px solid transparent; }
+  .summary-card .count { font-size: 1.6rem; font-weight: 700; line-height: 1; }
+  .summary-card .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; text-align: center; }
+  .card-total { background: #eef2ff; border-color: #c7d2fe; } .card-total .count { color: #4338ca; }
+  .card-tier1 { background: var(--tier1-light); border-color: var(--tier1); color: var(--tier1); }
+  .card-tier2 { background: var(--tier2-light); border-color: var(--tier2); color: var(--tier2); }
+  .card-tier3 { background: var(--tier3-light); border-color: #b7950b; color: #7d6608; }
+  .card-tier4 { background: var(--tier4-light); border-color: var(--tier4); color: #495057; }
+  .card-tier5 { background: var(--tier5-light); border-color: var(--tier5); color: var(--tier5); }
+
+  .likelihood-bar { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 24px 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .lk-card { display: flex; flex-direction: column; align-items: center; padding: 8px 14px; border-radius: 8px; min-width: 80px; border: 1px solid transparent; }
+  .lk-card .count { font-size: 1.3rem; font-weight: 700; line-height: 1; }
+  .lk-card .label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 3px; text-align: center; }
+  .lk-f { background: var(--lk-f-light); border-color: var(--lk-f); color: var(--lk-f); }
+  .lk-c { background: var(--lk-c-light); border-color: var(--lk-c); color: var(--lk-c); }
+  .lk-l { background: var(--lk-l-light); border-color: var(--lk-l); color: var(--lk-l); }
+  .lk-e { background: var(--lk-e-light); border-color: var(--lk-e); color: var(--lk-e); }
+  .lk-i { background: var(--lk-i-light); border-color: var(--lk-i); color: var(--lk-i); }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; padding: 14px 24px; background: var(--surface); border-bottom: 1px solid var(--border); align-items: flex-end; }
+  .filter-group { display: flex; flex-direction: column; gap: 4px; }
+  .filter-group label { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+  select, input[type="text"] { padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: var(--bg); color: var(--text); cursor: pointer; min-width: 140px; }
+  select:focus, input:focus { outline: 2px solid #6366f1; outline-offset: 1px; }
+  .btn-reset { padding: 7px 14px; background: #6366f1; color: white; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; align-self: flex-end; }
+  .btn-reset:hover { background: #4f46e5; }
+  .results-meta { padding: 8px 24px; font-size: 0.8rem; color: var(--text-muted); background: var(--bg); }
+
+  .table-wrap { overflow-x: auto; padding: 0 24px 24px; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  thead { background: #f1f3f5; }
+  th { padding: 10px 12px; text-align: left; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); white-space: nowrap; cursor: pointer; user-select: none; border-bottom: 2px solid var(--border); }
+  th:hover { color: var(--text); }
+  th .sort-icon { margin-left: 4px; opacity: 0.4; }
+  th.sorted .sort-icon { opacity: 1; color: #6366f1; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(99,102,241,0.03); }
+
+  tr.tier-1 td:first-child { border-left: 4px solid var(--tier1); }
+  tr.tier-2 td:first-child { border-left: 4px solid var(--tier2); }
+  tr.tier-3 td:first-child { border-left: 4px solid var(--tier3); }
+  tr.tier-4 td:first-child { border-left: 4px solid var(--tier4); }
+  tr.tier-5 td:first-child { border-left: 4px solid var(--tier5); }
+
+  .tier-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+  .badge-1 { background: var(--tier1-light); color: var(--tier1); }
+  .badge-2 { background: var(--tier2-light); color: var(--tier2); }
+  .badge-3 { background: var(--tier3-light); color: #7d6608; }
+  .badge-4 { background: var(--tier4-light); color: #495057; }
+  .badge-5 { background: var(--tier5-light); color: var(--tier5); }
+
+  .lk-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+  .lk-badge-F { background: var(--lk-f-light); color: var(--lk-f); }
+  .lk-badge-C { background: var(--lk-c-light); color: var(--lk-c); }
+  .lk-badge-L { background: var(--lk-l-light); color: var(--lk-l); }
+  .lk-badge-E { background: var(--lk-e-light); color: var(--lk-e); }
+  .lk-badge-I { background: var(--lk-i-light); color: var(--lk-i); }
+  .lk-rationale { font-size: 0.72rem; color: var(--text-muted); margin-top: 3px; max-width: 220px; }
+  .lk-sources { font-size: 0.68rem; margin-top: 4px; }
+  .lk-sources a { color: #6366f1; text-decoration: none; }
+  .lk-sources a:hover { text-decoration: underline; }
+
+  .incumbent-badge { font-size: 0.68rem; padding: 1px 6px; background: #e0e7ff; color: #3730a3; border-radius: 10px; font-weight: 600; }
+  .candidate-name { font-weight: 600; }
+  .evidence-text { font-size: 0.78rem; color: var(--text-muted); max-width: 260px; }
+  .source-link { font-size: 0.75rem; color: #6366f1; text-decoration: none; }
+  .source-link:hover { text-decoration: underline; }
+  .notes-text { font-size: 0.75rem; color: var(--text-muted); font-style: italic; max-width: 200px; }
+  .convention-tag { font-size: 0.68rem; background: #fef3c7; color: #92400e; padding: 1px 6px; border-radius: 10px; font-weight: 600; display: inline-block; margin-top: 2px; }
+
+  .legends { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 24px 24px; }
+  .legend { flex: 1; min-width: 280px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+  .legend h3 { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 10px; }
+  .legend-items { display: flex; flex-wrap: wrap; gap: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .empty-state { text-align: center; padding: 48px; color: var(--text-muted); }
+  .empty-state svg { margin-bottom: 12px; opacity: 0.4; }
+  footer { padding: 16px 24px; font-size: 0.75rem; color: var(--text-muted); border-top: 1px solid var(--border); text-align: center; }
+
+  @media (max-width: 768px) {
+    header, .summary-bar, .likelihood-bar, .filters, .results-meta, .table-wrap, .legends, footer { padding-left: 12px; padding-right: 12px; }
+    .summary-card { min-width: 70px; padding: 8px 12px; } .summary-card .count { font-size: 1.3rem; }
+    .lk-card { min-width: 60px; padding: 6px 10px; }
+    th, td { padding: 8px; }
+    .evidence-text, .notes-text, .lk-rationale { max-width: 140px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Election Denier Dashboard — 2026 Battleground States</h1>
+  <p>Republican primary candidates for election-certifying offices across six battleground states</p>
+  <div class="last-updated" id="lastUpdated"></div>
+</header>
+
+<div class="summary-bar" id="summaryBar"></div>
+<div class="likelihood-bar" id="likelihoodBar"></div>
+
+<div class="filters">
+  <div class="filter-group"><label for="filterState">State</label>
+    <select id="filterState"><option value="">All States</option><option>Arizona</option><option>Georgia</option><option>Michigan</option><option>Nevada</option><option>Pennsylvania</option><option>Wisconsin</option></select></div>
+  <div class="filter-group"><label for="filterOffice">Office</label>
+    <select id="filterOffice"><option value="">All Offices</option><option>Secretary of State</option><option>Governor</option><option>Attorney General</option></select></div>
+  <div class="filter-group"><label for="filterTier">Election Denial Tier</label>
+    <select id="filterTier"><option value="">All Tiers</option><option value="1">Tier 1 - Actively promoted overturn</option><option value="2">Tier 2 - Echoed fraud claims</option><option value="3">Tier 3 - Refused to acknowledge</option><option value="4">Tier 4 - No clear signal</option><option value="5">Tier 5 - Affirmed 2020 results</option></select></div>
+  <div class="filter-group"><label for="filterLikelihood">Win Likelihood</label>
+    <select id="filterLikelihood"><option value="">All</option><option value="F">Frontrunner</option><option value="C">Competitive</option><option value="L">Longshot</option><option value="E">Too Early</option><option value="I">Incumbent</option></select></div>
+  <div class="filter-group"><label for="filterSearch">Search candidate</label>
+    <input type="text" id="filterSearch" placeholder="Name..."></div>
+  <button class="btn-reset" onclick="resetFilters()">Reset</button>
+</div>
+
+<div class="results-meta" id="resultsMeta"></div>
+
+<div class="table-wrap">
+  <table id="mainTable">
+    <thead><tr>
+      <th data-col="state">State <span class="sort-icon">&#8597;</span></th>
+      <th data-col="office">Office <span class="sort-icon">&#8597;</span></th>
+      <th data-col="primaryDate">Primary Date <span class="sort-icon">&#8597;</span></th>
+      <th data-col="name">Candidate <span class="sort-icon">&#8597;</span></th>
+      <th data-col="tier">Tier <span class="sort-icon">&#8597;</span></th>
+      <th data-col="likelihood">Win Likelihood <span class="sort-icon">&#8597;</span></th>
+      <th>Key Evidence</th>
+      <th>Notes</th>
+    </tr></thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+  <div class="empty-state" id="emptyState" style="display:none">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <p>No candidates match the current filters.</p>
+  </div>
+</div>
+
+<div class="legends">
+  <div class="legend"><h3>Election Denial Tier Legend</h3>
+    <div class="legend-items">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--tier1)"></div><strong>Tier 1</strong> - Actively promoted overturn</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--tier2)"></div><strong>Tier 2</strong> - Echoed fraud claims publicly</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--tier3)"></div><strong>Tier 3</strong> - Refused to acknowledge Biden win</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--tier4)"></div><strong>Tier 4</strong> - No clear signal / insufficient evidence</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--tier5)"></div><strong>Tier 5</strong> - Explicitly affirmed 2020 results</div>
+    </div>
+  </div>
+  <div class="legend"><h3>Win Likelihood Legend</h3>
+    <div class="legend-items">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--lk-f)"></div><strong>F</strong> - Frontrunner (leading polls/endorsements)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--lk-c)"></div><strong>C</strong> - Competitive (viable but not favored)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--lk-l)"></div><strong>L</strong> - Longshot (minimal support)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--lk-e)"></div><strong>E</strong> - Too Early to Assess</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--lk-i)"></div><strong>I</strong> - Incumbent (unopposed/nominal)</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Sources include Ballotpedia, Emerson College, Quinnipiac, Marquette Law School, Rasmussen, state campaign finance filings, and news archives.
+  Win Likelihood reflects primary nomination probability, not general election forecasts. All claims are sourced.
+</footer>
+
+<script>
+const TIER_LABELS = {1:"Actively promoted overturn",2:"Echoed fraud claims",3:"Refused to acknowledge Biden win",4:"No clear signal",5:"Affirmed 2020 results"};
+const LIKELIHOOD_LABELS = {"F":"Frontrunner","C":"Competitive","L":"Longshot","E":"Too Early","I":"Incumbent"};
+const LIKELIHOOD_ORDER = {"F":1,"I":2,"C":3,"L":4,"E":5};
+const LAST_UPDATED = "2026-02-26";
+
+// Helper to extract a short domain label from a URL
+function urlLabel(url) {
+  try {
+    const h = new URL(url).hostname.replace("www.","");
+    if (h.includes("emerson")) return "Emerson";
+    if (h.includes("cronkite")) return "Cronkite";
+    if (h.includes("ballotpedia")) return "Ballotpedia";
+    if (h.includes("kjzz")) return "KJZZ";
+    if (h.includes("azmirror")) return "AZ Mirror";
+    if (h.includes("nbcnews")) return "NBC News";
+    if (h.includes("ajc.com")) return "AJC";
+    if (h.includes("rasmussenreports")) return "Rasmussen";
+    if (h.includes("wrdw")) return "WRDW";
+    if (h.includes("x.com")) return "co/efficient";
+    if (h.includes("clickondetroit")) return "ClickOnDetroit";
+    if (h.includes("foxnews")) return "Fox News";
+    if (h.includes("michiganadvance")) return "MI Advance";
+    if (h.includes("sbam.org")) return "SBAM";
+    if (h.includes("recordcourier")) return "Record-Courier";
+    if (h.includes("whyy")) return "WHYY";
+    if (h.includes("poll.qu.edu")) return "Quinnipiac";
+    if (h.includes("inquirer")) return "Inquirer";
+    if (h.includes("wpr.org")) return "WPR";
+    if (h.includes("pbs.org")) return "PBS";
+    if (h.includes("fox6now")) return "Fox6/Marquette";
+    if (h.includes("pbswisconsin")) return "PBS WI";
+    if (h.includes("phoenixnewtimes")) return "Phoenix New Times";
+    if (h.includes("gilbertsunnews")) return "Gilbert Sun";
+    if (h.includes("americanoversight")) return "Am. Oversight";
+    return h.split(".")[0];
+  } catch(e) { return "Source"; }
+}
+
+const CANDIDATES = [
+  // -- AZ SoS --
+  {state:"Arizona",office:"Secretary of State",primaryDate:"August 4, 2026",name:"Alexander Kolodin",party:"Republican",incumbent:false,tier:1,tierLabel:"Actively promoted overturn",likelihood:"C",likelihoodRationale:"Two-way R primary. Kolodin announced first but faces Trump-endorsed Swoboda with party apparatus support. No primary polling available.",likelihoodSources:"https://azmirror.com/2025/03/31/arizona-freedom-caucus-member-kolodin-running-for-secretary-of-state-in-2026/; https://kjzz.org/politics/2026-02-03/trump-endorsed-congressional-candidate-gina-swoboda-considers-run-for-secretary-of-state-instead",evidence:"Filed the 'kraken' lawsuit in AZ federal court seeking to disqualify all mail-in ballots or redirect electoral votes to Trump. Sanctioned by AZ State Bar (admonition + 18 months probation). AZ Supreme Court imposed $2,000 sanction for false claims.",primarySource:"https://ballotpedia.org/Alexander_Kolodin",additionalSources:"https://azmirror.com/2023/12/14/gop-lawmaker-alexander-kolodin-sanctioned-for-2020-kraken-lawsuit-other-election-cases/",notes:"Arizona Freedom Caucus member. Bar-sanctioned for 2020 election litigation."},
+  {state:"Arizona",office:"Secretary of State",primaryDate:"August 4, 2026",name:"Gina Swoboda",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"F",likelihoodRationale:"Trump-endorsed (KJZZ, Feb 2026). Former state party chair. Strong institutional support in two-way primary.",likelihoodSources:"https://kjzz.org/politics/2026-02-03/trump-endorsed-congressional-candidate-gina-swoboda-considers-run-for-secretary-of-state-instead",evidence:"Former AZ Republican Party chair and SoS office staffer (2018-2020). Trump-endorsed. No explicit 2020 fraud claims found.",primarySource:"https://ballotpedia.org/Gina_Swoboda",additionalSources:"https://kjzz.org/politics/2026-02-03/trump-endorsed-congressional-candidate-gina-swoboda-considers-run-for-secretary-of-state-instead",notes:"Former AZ Republican Party chair."},
+
+  // -- AZ Gov --
+  {state:"Arizona",office:"Governor",primaryDate:"August 4, 2026",name:"Andy Biggs",party:"Republican",incumbent:false,tier:1,tierLabel:"Actively promoted overturn",likelihood:"F",likelihoodRationale:"Emerson poll (Nov 8-10, 2025): 50% in R primary (Schweikert 8%). Outraised Schweikert 2:1 -- $1.9M vs $872K per AZ SoS filings (Cronkite News, Feb 2026). Trump-backed; Turning Point USA endorsement.",likelihoodSources:"https://emersoncollegepolling.com/arizona-2026-governor/; https://cronkitenews.azpbs.org/2026/02/19/arizona-governor-republican-primary-biggs-schweikert/",evidence:"Voted against certifying AZ and PA 2020 electoral votes. Contacted AZ House Speaker Bowers on Jan. 6 urging decertification. Coordinated with Meadows on overturn efforts.",primarySource:"https://ballotpedia.org/Andy_Biggs",additionalSources:"https://www.axios.com/2022/06/21/rusty-bowers-andy-biggs-arizona-trump",notes:"Former U.S. Rep. (AZ-05). Former Freedom Caucus chair."},
+  {state:"Arizona",office:"Governor",primaryDate:"August 4, 2026",name:"David Schweikert",party:"Republican",incumbent:false,tier:2,tierLabel:"Echoed fraud claims",likelihood:"C",likelihoodRationale:"Trails Biggs in Emerson poll (8% vs 50%, Nov 2025). Raised $872K vs Biggs's $1.9M per AZ SoS filings. Offers ideological contrast but faces steep uphill battle.",likelihoodSources:"https://emersoncollegepolling.com/arizona-2026-governor/; https://cronkitenews.azpbs.org/2026/02/19/arizona-governor-republican-primary-biggs-schweikert/",evidence:"U.S. Rep. who voted against certifying AZ 2020 electoral votes on Jan. 6.",primarySource:"https://ballotpedia.org/David_Schweikert",additionalSources:"",notes:"Former U.S. Rep. (AZ-01)."},
+  {state:"Arizona",office:"Governor",primaryDate:"August 4, 2026",name:"Scott Neely",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"L",likelihoodRationale:"No prior elected office. Not included in Emerson poll or fundraising reports. No major endorsements.",likelihoodSources:"https://ballotpedia.org/Arizona_gubernatorial_election,_2026; https://emersoncollegepolling.com/arizona-2026-governor/",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Arizona_gubernatorial_election,_2026",additionalSources:"",notes:""},
+
+  // -- AZ AG --
+  {state:"Arizona",office:"Attorney General",primaryDate:"August 4, 2026",name:"Warren Petersen",party:"Republican",incumbent:false,tier:2,tierLabel:"Echoed fraud claims",likelihood:"F",likelihoodRationale:"State Senate President. Q3 2025: $981K raised, $1.1M cash on hand (KJZZ, Oct 2025). Institutional support as Senate leader. Glassman has more cash but Petersen has party backing.",likelihoodSources:"https://www.kjzz.org/elections/2025-10-20/republican-warren-petersen-outraises-democratic-incumbent-kris-mayes-in-arizona-ag-race; https://www.gilbertsunnews.com/news/petersen-behind-in-money-race-for-attorney-general/article_bc1e1382-dd95-4ef4-82bc-d4b7e4857d26.html",evidence:"As AZ Senate President, stated 2020 election 'should not have been certified.' Oversaw Cyber Ninjas partisan audit of Maricopa County.",primarySource:"https://ballotpedia.org/Warren_Petersen",additionalSources:"https://americanoversight.org/investigation/the-arizona-senates-partisan-audit-of-maricopa-county-election-results/",notes:"Arizona Senate President. Drove Maricopa County audit."},
+  {state:"Arizona",office:"Attorney General",primaryDate:"August 4, 2026",name:"Rodney Glassman",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"C",likelihoodRationale:"$3.3M cash on hand at end of 2025, but $1M self-funded (Phoenix New Times). Prior AG run gives name recognition. Under investigation for exceeding donation limits (AZ Mirror).",likelihoodSources:"https://www.phoenixnewtimes.com/news/arizona-politician-brags-about-fundraising-mostly-from-self-21189272/; https://azmirror.com/2025/08/19/state-refers-gop-ag-hopeful-rodney-glassman-for-prosecution-over-illegal-donations/",evidence:"Ran in 2022 R AG primary (finished second, 23.6%). No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Arizona_Attorney_General_election,_2026",additionalSources:"",notes:"Under state investigation for campaign finance violations."},
+
+  // -- GA SoS --
+  {state:"Georgia",office:"Secretary of State",primaryDate:"May 19, 2026 (Runoff: June 16)",name:"Gabriel Sterling",party:"Republican",incumbent:false,tier:5,tierLabel:"Affirmed 2020 results",likelihood:"F",likelihoodRationale:"NBC News reports Sterling leads the R SoS field (Feb 2026). SoS office COO with national name recognition from 2020 press conference.",likelihoodSources:"https://www.nbcnews.com/politics/2026-election/trumps-election-threats-shape-years-key-secretary-state-races-rcna257573; https://ballotpedia.org/Gabriel_Sterling",evidence:"Served as GA SoS COO during 2020. Publicly condemned Trump's fraud claims, warning they incited violence.",primarySource:"https://ballotpedia.org/Gabriel_Sterling",additionalSources:"https://www.npr.org/sections/biden-transition-updates/2020/12/01/940961602/someones-going-to-get-killed-ga-official-blasts-gop-silence-on-election-threats",notes:"Current SoS office COO. Nationally known for defending 2020 Georgia results."},
+  {state:"Georgia",office:"Secretary of State",primaryDate:"May 19, 2026 (Runoff: June 16)",name:"Kelvin King",party:"Republican",incumbent:false,tier:3,tierLabel:"Refused to acknowledge Biden win",likelihood:"C",likelihoodRationale:"Prior statewide campaign (2022 U.S. Senate R primary) provides name recognition. No SoS-specific polling available.",likelihoodSources:"https://ballotpedia.org/Kelvin_King; https://ballotpedia.org/Georgia_Secretary_of_State_election,_2026",evidence:"Said he does not dispute Biden won but expressed 'major concerns about the integrity of Georgia's elections.'",primarySource:"https://ballotpedia.org/Kelvin_King",additionalSources:"https://atlanta.capitalbnews.org/georgia-secretary-of-state-voter-roll-purge/",notes:"Former 2022 U.S. Senate primary candidate."},
+  {state:"Georgia",office:"Secretary of State",primaryDate:"May 19, 2026 (Runoff: June 16)",name:"Tim Fleming",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"L",likelihoodRationale:"State legislator without statewide profile or polling. No major endorsements per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Georgia_Secretary_of_State_election,_2026",evidence:"State representative. No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Georgia_Secretary_of_State_election,_2026",additionalSources:"",notes:""},
+
+  // -- GA Gov --
+  {state:"Georgia",office:"Governor",primaryDate:"May 19, 2026 (Runoff: June 16)",name:"Brad Raffensperger",party:"Republican",incumbent:false,tier:5,tierLabel:"Affirmed 2020 results",likelihood:"C",likelihoodRationale:"AJC poll (Oct 2025): 15% -- trails Jones (22%) and now Jackson (surging). Strong name recognition but deeply unpopular with Trump base. GA GOP voted to attempt to block candidacy.",likelihoodSources:"https://www.ajc.com/politics/2025/11/keisha-lance-bottoms-burt-jones-lead-in-georgia-governors-race/; https://x.com/MurphyAJC/status/1986038572252553479",evidence:"As GA SoS, repeatedly affirmed Biden's victory. Refused Trump's 'find 11,780 votes' call.",primarySource:"https://ballotpedia.org/Brad_Raffensperger",additionalSources:"https://www.washingtonpost.com/politics/trump-raffensperger-call-transcript-georgia-vote/2021/01/03/2768e0cc-4ddd-11eb-83e3-322644d82356_story.html",notes:"Current Secretary of State. GA GOP attempted to block his candidacy."},
+  {state:"Georgia",office:"Governor",primaryDate:"May 19, 2026 (Runoff: June 16)",name:"Burt Jones",party:"Republican",incumbent:false,tier:1,tierLabel:"Actively promoted overturn",likelihood:"F",likelihoodRationale:"AJC poll (Oct 2025): Led R field at 22%. Current Lt. Gov. with statewide infrastructure. Feb 2026 Quantus poll shows Rick Jackson now leading 33-16 over Jones.",likelihoodSources:"https://www.ajc.com/politics/2025/11/keisha-lance-bottoms-burt-jones-lead-in-georgia-governors-race/; https://www.rasmussenreports.com/public_content/politics/partner_surveys/georgia_gop_primary_rick_jackson_zooms_ahead",evidence:"Signed false documents on Dec. 14, 2020, falsely certifying himself as a Trump elector. Faced criminal charges for fake elector scheme.",primarySource:"https://ballotpedia.org/Burt_Jones",additionalSources:"https://statesunited.org/resources/michigan-fake-electors/",notes:"Current Lieutenant Governor."},
+  {state:"Georgia",office:"Governor",primaryDate:"May 19, 2026 (Runoff: June 16)",name:"Chris Carr",party:"Republican",incumbent:false,tier:5,tierLabel:"Affirmed 2020 results",likelihood:"C",likelihoodRationale:"AJC poll (Oct 2025): 7%. Rasmussen (Feb 2026): 10%. Current AG with statewide name recognition. Kemp-lane candidate. Consistently polling behind Jones and now Jackson.",likelihoodSources:"https://www.ajc.com/politics/2025/11/keisha-lance-bottoms-burt-jones-lead-in-georgia-governors-race/; https://www.rasmussenreports.com/public_content/politics/partner_surveys/georgia_gop_primary_rick_jackson_zooms_ahead",evidence:"As GA AG, declined to join Texas v. Pennsylvania lawsuit. Stated he saw no evidence of widespread fraud.",primarySource:"https://ballotpedia.org/Chris_Carr_(Georgia)",additionalSources:"https://www.ajc.com/news/state--regional-govt--politics/georgia-ag-carr-declines-join-texas-election-lawsuit",notes:"Current Attorney General. Open gubernatorial seat (Kemp term-limited)."},
+  {state:"Georgia",office:"Governor",primaryDate:"May 19, 2026 (Runoff: June 16)",name:"Rick Jackson",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"F",likelihoodRationale:"Quantus poll (Feb 17-18, 2026): 33% (Jones 16%). Rasmussen (Feb 2026): 22% (Raffensperger 18%, Jones 16%). Self-funded $50M. $10M on TV ads in first two weeks. Co/efficient: leads 'Trump Republican' voters 32-18.",likelihoodSources:"https://www.rasmussenreports.com/public_content/politics/partner_surveys/georgia_gop_primary_rick_jackson_zooms_ahead; https://x.com/coefficientpoll/status/2021348960682533050; https://www.wrdw.com/2026/02/19/gop-georgia-governors-poll-shows-newest-entrant-leading-many-undecided-voters/",evidence:"No documented 2020 election statements found. Describes himself as a 'pro-Trump outsider.'",primarySource:"https://ballotpedia.org/Rick_Jackson_(Georgia)",additionalSources:"https://www.ajc.com/politics/2026/02/surprise-republican-rick-jackson-enters-georgia-governors-race/",notes:"Jackson Healthcare founder. Self-funded $50M."},
+  {state:"Georgia",office:"Governor",primaryDate:"May 19, 2026 (Runoff: June 16)",name:"Clark Dean",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"L",likelihoodRationale:"Not included in any available polls. No major endorsements per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Georgia_gubernatorial_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Georgia_gubernatorial_election,_2026",additionalSources:"",notes:""},
+  {state:"Georgia",office:"Governor",primaryDate:"May 19, 2026 (Runoff: June 16)",name:"Gregg Kirkpatrick",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"L",likelihoodRationale:"Not included in any available polls. No major endorsements per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Georgia_gubernatorial_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Georgia_gubernatorial_election,_2026",additionalSources:"",notes:""},
+  {state:"Georgia",office:"Governor",primaryDate:"May 19, 2026 (Runoff: June 16)",name:"Leland Olinger II",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"L",likelihoodRationale:"Not included in any available polls. No major endorsements per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Georgia_gubernatorial_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Georgia_gubernatorial_election,_2026",additionalSources:"",notes:""},
+  {state:"Georgia",office:"Governor",primaryDate:"May 19, 2026 (Runoff: June 16)",name:"Kenneth Yasger",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"L",likelihoodRationale:"Not included in any available polls. No major endorsements per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Georgia_gubernatorial_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Georgia_gubernatorial_election,_2026",additionalSources:"",notes:""},
+
+  // -- GA AG --
+  {state:"Georgia",office:"Attorney General",primaryDate:"May 19, 2026 (Runoff: June 16)",name:"Bill Cowsert",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"E",likelihoodRationale:"Two-way primary with no public polling. No endorsements or fundraising data available per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Georgia_Attorney_General_election,_2026",evidence:"GA state senator. No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Georgia_Attorney_General_election,_2026",additionalSources:"",notes:"Open seat."},
+  {state:"Georgia",office:"Attorney General",primaryDate:"May 19, 2026 (Runoff: June 16)",name:"Brian Strickland",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"E",likelihoodRationale:"Two-way primary with no public polling per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Georgia_Attorney_General_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Georgia_Attorney_General_election,_2026",additionalSources:"",notes:"Open seat."},
+
+  // -- MI Gov (PRIMARY) --
+  {state:"Michigan",office:"Governor",primaryDate:"August 4, 2026",name:"John James",party:"Republican",incumbent:false,tier:2,tierLabel:"Echoed fraud claims",likelihood:"F",likelihoodRationale:"Dec 2025 poll: 48% (Cox 11%, Leonard 5%, Nesbitt 2%) per ClickOnDetroit. Kid Rock endorsement (Fox News, Feb 8, 2026). Placed 4th in Sept 2025 Mackinac straw poll (14%) but dominates broader public polling.",likelihoodSources:"https://www.clickondetroit.com/news/local/2026/01/12/poll-heres-where-michigan-voters-stand-in-the-2026-gubernatorial-race/; https://www.foxnews.com/politics/scoop-trump-ally-kid-rock-jumps-key-governors-race-high-profile-endorsement; https://michiganadvance.com/2025/09/22/gop-at-mackinac-john-james-loses-straw-poll-signalling-messy-gubernatorial-race-to-come/",evidence:"As 2020 U.S. Senate candidate, contested his loss, raised $2M to challenge results, asked state board to delay certification.",primarySource:"https://ballotpedia.org/John_James_(Michigan_politician)",additionalSources:"https://www.detroitnews.com/story/news/politics/2020/11/20/john-james-asks-state-board-delay-election-certification-do-audit/6361723002/",notes:"Current U.S. Rep. (MI-10). Iraq War veteran."},
+  {state:"Michigan",office:"Governor",primaryDate:"August 4, 2026",name:"Mike Cox",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"C",likelihoodRationale:"Former AG. 18.5% in Sept 2025 Mackinac straw poll (MI Advance). 11% in Dec 2025 public poll (ClickOnDetroit). Competitive but trails James.",likelihoodSources:"https://michiganadvance.com/2025/09/22/gop-at-mackinac-john-james-loses-straw-poll-signalling-messy-gubernatorial-race-to-come/; https://www.clickondetroit.com/news/local/2026/01/12/poll-heres-where-michigan-voters-stand-in-the-2026-gubernatorial-race/",evidence:"Former MI AG (2003-2011). No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Mike_Cox_(Michigan)",additionalSources:"",notes:""},
+  {state:"Michigan",office:"Governor",primaryDate:"August 4, 2026",name:"Tom Leonard",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"C",likelihoodRationale:"Former House Speaker. 23.5% in Sept 2025 Mackinac straw poll (MI Advance). 5% in Dec 2025 public poll (ClickOnDetroit).",likelihoodSources:"https://michiganadvance.com/2025/09/22/gop-at-mackinac-john-james-loses-straw-poll-signalling-messy-gubernatorial-race-to-come/; https://www.clickondetroit.com/news/local/2026/01/12/poll-heres-where-michigan-voters-stand-in-the-2026-gubernatorial-race/",evidence:"Former MI House Speaker and 2018 AG candidate. No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Tom_Leonard_(Michigan)",additionalSources:"",notes:""},
+  {state:"Michigan",office:"Governor",primaryDate:"August 4, 2026",name:"Aric Nesbitt",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"C",likelihoodRationale:"State Senate Minority Leader. Led Sept 2025 Mackinac straw poll at 29% (MI Advance; SBAM). 2% in Dec 2025 public poll. Strong among activists but lower in broader polls.",likelihoodSources:"https://michiganadvance.com/2025/09/22/gop-at-mackinac-john-james-loses-straw-poll-signalling-messy-gubernatorial-race-to-come/; https://www.sbam.org/nesbitt-leads-the-mi-gops-conference-straw-poll-for-26-candidates-for-governor/",evidence:"MI state senator. No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Aric_Nesbitt",additionalSources:"",notes:""},
+  {state:"Michigan",office:"Governor",primaryDate:"August 4, 2026",name:"Ralph Rebandt",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"L",likelihoodRationale:"1% in Dec 2025 public poll (ClickOnDetroit). Not in Mackinac straw poll top finishers.",likelihoodSources:"https://www.clickondetroit.com/news/local/2026/01/12/poll-heres-where-michigan-voters-stand-in-the-2026-gubernatorial-race/",evidence:"Appeared in 2022 R primary. No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Michigan_gubernatorial_election,_2026",additionalSources:"",notes:""},
+  {state:"Michigan",office:"Governor",primaryDate:"August 4, 2026",name:"Joyce Gipson",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"L",likelihoodRationale:"No prior elected office. Not in available polls or straw polls. No major endorsements per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Michigan_gubernatorial_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Michigan_gubernatorial_election,_2026",additionalSources:"",notes:""},
+  {state:"Michigan",office:"Governor",primaryDate:"August 4, 2026",name:"Anthony Hudson",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"L",likelihoodRationale:"No prior elected office. Not in available polls. No major endorsements per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Michigan_gubernatorial_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Michigan_gubernatorial_election,_2026",additionalSources:"",notes:""},
+  {state:"Michigan",office:"Governor",primaryDate:"August 4, 2026",name:"Evan Space",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"L",likelihoodRationale:"Prior write-in candidate. Not in available polls. No major endorsements per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Michigan_gubernatorial_election,_2026",evidence:"Prior candidate (2022 write-in). No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Michigan_gubernatorial_election,_2026",additionalSources:"",notes:""},
+
+  // -- MI SoS (CONVENTION) --
+  {state:"Michigan",office:"Secretary of State",primaryDate:"Convention (date TBD)",name:"Anthony Forlini",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"E",likelihoodRationale:"Convention dynamics are difficult to predict. No polling or endorsement data per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Michigan_Secretary_of_State_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Michigan_Secretary_of_State_election,_2026",additionalSources:"",notes:"Nominated at party convention, not primary."},
+  {state:"Michigan",office:"Secretary of State",primaryDate:"Convention (date TBD)",name:"Timothy Smith",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"E",likelihoodRationale:"Convention dynamics are difficult to predict. No polling data per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Michigan_Secretary_of_State_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Michigan_Secretary_of_State_election,_2026",additionalSources:"",notes:"Nominated at party convention, not primary."},
+  {state:"Michigan",office:"Secretary of State",primaryDate:"Convention (date TBD)",name:"Monica Yatooma",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"E",likelihoodRationale:"Convention dynamics are difficult to predict. No polling data per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Michigan_Secretary_of_State_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Michigan_Secretary_of_State_election,_2026",additionalSources:"",notes:"Nominated at party convention, not primary."},
+
+  // -- MI AG (CONVENTION) --
+  {state:"Michigan",office:"Attorney General",primaryDate:"Convention (date TBD)",name:"Matthew DePerno",party:"Republican",incumbent:false,tier:1,tierLabel:"Actively promoted overturn",likelihood:"C",likelihoodRationale:"Won 2022 convention nomination (Ballotpedia). Trump-endorsed in 2022 (Ballotpedia). Convention delegates may favor him again, but pending felony charges are a liability.",likelihoodSources:"https://ballotpedia.org/Matthew_DePerno; https://ballotpedia.org/Michigan_Attorney_General_election,_2022",evidence:"Criminally charged with willful tampering with voting machines and conspiracy. Trump-endorsed in 2022.",primarySource:"https://ballotpedia.org/Matthew_DePerno",additionalSources:"https://bridgemi.com/michigan-government/matthew-deperno-ex-rep-daire-rendon-charged-vote-machine-tampering/",notes:"Lost 2022 general election to Dana Nessel (D)."},
+  {state:"Michigan",office:"Attorney General",primaryDate:"Convention (date TBD)",name:"Kevin Kijewski",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"E",likelihoodRationale:"Convention dynamics are difficult to predict. No polling, endorsement, or fundraising data per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Michigan_Attorney_General_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Michigan_Attorney_General_election,_2026",additionalSources:"",notes:"Nominated at party convention, not primary."},
+  {state:"Michigan",office:"Attorney General",primaryDate:"Convention (date TBD)",name:"Doug Lloyd",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"E",likelihoodRationale:"Eaton County Prosecutor. Convention dynamics unpredictable. No polling data per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Michigan_Attorney_General_election,_2026",evidence:"Eaton County Prosecutor. No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Michigan_Attorney_General_election,_2026",additionalSources:"",notes:"Nominated at party convention, not primary."},
+
+  // -- NV SoS --
+  {state:"Nevada",office:"Secretary of State",primaryDate:"June 9, 2026",name:"No declared candidates (filing deadline March 13, 2026)",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"E",likelihoodRationale:"No declared candidates per Ballotpedia. Cannot assess until filing deadline passes (March 13, 2026).",likelihoodSources:"https://ballotpedia.org/Nevada_Secretary_of_State_election,_2026",evidence:"No declared Republican candidates verified. Filing deadline March 13, 2026.",primarySource:"https://ballotpedia.org/Nevada_Secretary_of_State_election,_2026",additionalSources:"",notes:"Filing deadline: March 13, 2026."},
+
+  // -- NV Gov --
+  {state:"Nevada",office:"Governor",primaryDate:"June 9, 2026",name:"Joe Lombardo",party:"Republican",incumbent:true,tier:3,tierLabel:"Refused to acknowledge Biden win",likelihood:"I",likelihoodRationale:"Incumbent governor. 66% approval among Republicans per Emerson College poll (2025). No major R primary challenger.",likelihoodSources:"https://emersoncollegepolling.com/nevada-2026-poll/",evidence:"During 2022 campaign, repeatedly declined to clearly state Biden won legitimately.",primarySource:"https://ballotpedia.org/Joe_Lombardo",additionalSources:"",notes:"Incumbent Governor."},
+  {state:"Nevada",office:"Governor",primaryDate:"June 9, 2026",name:"Matthew Winterhawk",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"L",likelihoodRationale:"Challenging incumbent governor with 66% R approval (Emerson). Not in available polls. No major endorsements per Ballotpedia.",likelihoodSources:"https://emersoncollegepolling.com/nevada-2026-poll/; https://ballotpedia.org/Nevada_gubernatorial_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Nevada_gubernatorial_election,_2026",additionalSources:"",notes:""},
+
+  // -- NV AG --
+  {state:"Nevada",office:"Attorney General",primaryDate:"June 9, 2026",name:"Danny Tarkanian",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"C",likelihoodRationale:"Well-known name. Multiple prior campaigns. Gov. Lombardo endorsed rival Adriana Guzman Fralick in Dec 2025 (Record-Courier). No R primary polling available.",likelihoodSources:"https://www.recordcourier.com/news/2025/dec/10/governor-endorses-tarkanians-republican-opponent-for-attorney-general/; https://ballotpedia.org/Nevada_Attorney_General_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Nevada_Attorney_General_election,_2026",additionalSources:"",notes:"Open seat. Son of UNLV basketball coach Jerry Tarkanian."},
+
+  // -- PA Gov --
+  {state:"Pennsylvania",office:"Governor",primaryDate:"May 19, 2026",name:"Stacy Garrity",party:"Republican",incumbent:false,tier:2,tierLabel:"Echoed fraud claims",likelihood:"F",likelihoodRationale:"PA GOP endorsed Sept 2025 (WHYY). Won April straw poll at 41% (Inquirer). Quinnipiac (Feb 2026): 82% R support. Only declared major R candidate; Mastriano has teased but not filed.",likelihoodSources:"https://whyy.org/articles/pennsylvania-republicans-endorse-stacy-garrity-governor-race/; https://poll.qu.edu/poll-release?releaseid=3948; https://www.inquirer.com/politics/election/pennsylvania-republicans-gop-governor-shapiro-20250715.html",evidence:"At Jan. 5, 2021 rally, spoke for decertifying PA results. At 2022 Trump rally, stated 'We know that he won.' Campaign joined effort to invalidate 2,000+ PA ballots.",primarySource:"https://ballotpedia.org/Stacy_Garrity",additionalSources:"https://keystonenewsroom.com/2024/01/05/pa-treasurer-stacy-garrity-faces-new-scrutiny-over-role-in-spreading-2020-election-lies/",notes:"Current Pennsylvania State Treasurer."},
+
+  // -- WI SoS --
+  {state:"Wisconsin",office:"Secretary of State",primaryDate:"August 11, 2026",name:"Brayden Myer",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"E",likelihoodRationale:"Low-profile race for historically ceremonial office. No polling per Ballotpedia or 270toWin.",likelihoodSources:"https://ballotpedia.org/Wisconsin_Secretary_of_State_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Wisconsin_Secretary_of_State_election,_2026",additionalSources:"",notes:"Wisconsin SoS is historically a ceremonial role."},
+  {state:"Wisconsin",office:"Secretary of State",primaryDate:"August 11, 2026",name:"Nathan Pollnow",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"E",likelihoodRationale:"Low-profile race. No polling per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Wisconsin_Secretary_of_State_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Wisconsin_Secretary_of_State_election,_2026",additionalSources:"",notes:""},
+  {state:"Wisconsin",office:"Secretary of State",primaryDate:"August 11, 2026",name:"Cindy Werner",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"E",likelihoodRationale:"Low-profile race. No polling per Ballotpedia.",likelihoodSources:"https://ballotpedia.org/Wisconsin_Secretary_of_State_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Wisconsin_Secretary_of_State_election,_2026",additionalSources:"",notes:""},
+
+  // -- WI Gov --
+  {state:"Wisconsin",office:"Governor",primaryDate:"August 11, 2026",name:"Tom Tiffany",party:"Republican",incumbent:false,tier:1,tierLabel:"Actively promoted overturn",likelihood:"F",likelihoodRationale:"Trump-endorsed Jan 2026 (WPR; PBS NewsHour). Marquette poll (Feb 11-19, 2026): 35% of R primary voters, 63% undecided. Only major declared R candidate after Schoemann dropped out.",likelihoodSources:"https://www.wpr.org/news/trump-tom-tiffany-gop-primary-governor-wisconsin-2026; https://www.pbs.org/newshour/politics/trump-endorses-republican-rep-tom-tiffany-in-wisconsins-open-race-for-governor; https://www.fox6now.com/news/marquette-law-poll-wisconsin-governor-022526",evidence:"Voted against certifying AZ and PA 2020 electoral votes. Announced intent to object to WI results. Signed amicus brief for Texas v. Pennsylvania.",primarySource:"https://ballotpedia.org/Tom_Tiffany",additionalSources:"https://www.wispolitics.com/2026/wisdems-reminder-gop-gubernatorial-candidate-tom-tiffany-voted-to-overturn-2020-presidential-election/",notes:"Current U.S. Rep. (WI-07). Trump-endorsed."},
+  {state:"Wisconsin",office:"Governor",primaryDate:"August 11, 2026",name:"Andrew Manske",party:"Republican",incumbent:false,tier:4,tierLabel:"No clear signal",likelihood:"L",likelihoodRationale:"Competing against Trump-endorsed Tiffany (35% in Marquette poll). No major endorsements per Ballotpedia.",likelihoodSources:"https://www.fox6now.com/news/marquette-law-poll-wisconsin-governor-022526; https://ballotpedia.org/Wisconsin_gubernatorial_and_lieutenant_gubernatorial_election,_2026",evidence:"No documented 2020 election statements found.",primarySource:"https://ballotpedia.org/Wisconsin_gubernatorial_and_lieutenant_gubernatorial_election,_2026",additionalSources:"",notes:""},
+
+  // -- WI AG --
+  {state:"Wisconsin",office:"Attorney General",primaryDate:"August 11, 2026",name:"Eric Toney",party:"Republican",incumbent:false,tier:3,tierLabel:"Refused to acknowledge Biden win",likelihood:"F",likelihoodRationale:"Only declared R candidate per Ballotpedia. Won 2022 R primary by <1% over Jarchow (PBS WI). Running again in 2026 (WPR, Oct 2025).",likelihoodSources:"https://ballotpedia.org/Eric_Toney; https://pbswisconsin.org/news-item/toney-wins-narrowly-over-jarchow-for-wisconsins-republican-ag-nomination/; https://www.wpr.org/news/republican-eric-toney-running-again-wisconsin-attorney-general-2026",evidence:"Ran for WI AG in 2022. Prosecuted voters over technicalities. Filed complaint to remove 5 WEC members.",primarySource:"https://ballotpedia.org/Eric_Toney",additionalSources:"https://pbswisconsin.org/news-item/wisconsin-attorney-general-candidate-eric-toney-voters-over-errors/",notes:"Fond du Lac County District Attorney. 2022 R primary winner."},
+];
+
+
+// -- STATE & RENDER -----------------------------------------------------------
+let sortCol = "state";
+let sortDir = 1;
+
+function getFiltered() {
+  const state=document.getElementById("filterState").value;
+  const office=document.getElementById("filterOffice").value;
+  const tier=document.getElementById("filterTier").value;
+  const lk=document.getElementById("filterLikelihood").value;
+  const search=document.getElementById("filterSearch").value.trim().toLowerCase();
+  return CANDIDATES.filter(c => {
+    if(state&&c.state!==state)return false;
+    if(office&&c.office!==office)return false;
+    if(tier&&String(c.tier)!==tier)return false;
+    if(lk&&c.likelihood!==lk)return false;
+    if(search&&!c.name.toLowerCase().includes(search))return false;
+    return true;
+  });
+}
+
+function getSorted(data) {
+  return [...data].sort((a,b) => {
+    if(sortCol==="likelihood"){return sortDir*((LIKELIHOOD_ORDER[a.likelihood]||99)-(LIKELIHOOD_ORDER[b.likelihood]||99));}
+    let av=a[sortCol]??"",bv=b[sortCol]??"";
+    if(typeof av==="number")return sortDir*(av-bv);
+    return sortDir*String(av).localeCompare(String(bv));
+  });
+}
+
+function renderSummary(filtered) {
+  const c={total:filtered.length,1:0,2:0,3:0,4:0,5:0};
+  filtered.forEach(x=>c[x.tier]++);
+  document.getElementById("summaryBar").innerHTML=`
+    <div class="summary-card card-total"><span class="count">${c.total}</span><span class="label">Total<br>Candidates</span></div>
+    <div class="summary-card card-tier1"><span class="count">${c[1]}</span><span class="label">Tier 1<br>Overturn</span></div>
+    <div class="summary-card card-tier2"><span class="count">${c[2]}</span><span class="label">Tier 2<br>Fraud Claims</span></div>
+    <div class="summary-card card-tier3"><span class="count">${c[3]}</span><span class="label">Tier 3<br>Refused Ack.</span></div>
+    <div class="summary-card card-tier4"><span class="count">${c[4]}</span><span class="label">Tier 4<br>No Signal</span></div>
+    <div class="summary-card card-tier5"><span class="count">${c[5]}</span><span class="label">Tier 5<br>Affirmed</span></div>`;
+}
+
+function renderLikelihoodSummary(filtered) {
+  const lk={F:0,C:0,L:0,E:0,I:0};
+  filtered.forEach(c=>{if(lk[c.likelihood]!==undefined)lk[c.likelihood]++;});
+  document.getElementById("likelihoodBar").innerHTML=`
+    <div class="lk-card lk-f"><span class="count">${lk.F}</span><span class="label">Frontrunner</span></div>
+    <div class="lk-card lk-c"><span class="count">${lk.C}</span><span class="label">Competitive</span></div>
+    <div class="lk-card lk-l"><span class="count">${lk.L}</span><span class="label">Longshot</span></div>
+    <div class="lk-card lk-e"><span class="count">${lk.E}</span><span class="label">Too Early</span></div>
+    <div class="lk-card lk-i"><span class="count">${lk.I}</span><span class="label">Incumbent</span></div>`;
+}
+
+function renderTable(data) {
+  const tbody=document.getElementById("tableBody");
+  const empty=document.getElementById("emptyState");
+  if(!data.length){tbody.innerHTML="";empty.style.display="block";document.getElementById("resultsMeta").textContent="No results found.";return;}
+  empty.style.display="none";
+  document.getElementById("resultsMeta").textContent=`Showing ${data.length} candidate${data.length!==1?"s":""}`;
+
+  tbody.innerHTML=data.map(c=>{
+    const isConvention=c.primaryDate.toLowerCase().includes("convention");
+    // Build evidence source links (inline below evidence)
+    const evSrcUrls = [];
+    if(c.primarySource) evSrcUrls.push(c.primarySource);
+    if(c.additionalSources){c.additionalSources.split(";").forEach(u=>{u=u.trim();if(u)evSrcUrls.push(u);});}
+    let evSrcHtml = "";
+    if(evSrcUrls.length){
+      evSrcHtml = `<div class="lk-sources">${evSrcUrls.map(u=>`<a href="${u}" target="_blank" rel="noopener">[${urlLabel(u)}]</a>`).join(" ")}</div>`;
+    }
+
+    // Build likelihood source links (inline below rationale)
+    let lkSrcHtml = "";
+    if(c.likelihoodSources){
+      const links = c.likelihoodSources.split(";").map(u=>u.trim()).filter(u=>u);
+      if(links.length){
+        lkSrcHtml = `<div class="lk-sources">${links.map(u=>`<a href="${u}" target="_blank" rel="noopener">[${urlLabel(u)}]</a>`).join(" ")}</div>`;
+      }
+    }
+
+    return `<tr class="tier-${c.tier}">
+      <td>${c.state}</td>
+      <td>${c.office}</td>
+      <td>${isConvention?`<span class="convention-tag">Convention</span>`:c.primaryDate}</td>
+      <td><div class="candidate-name">${c.name}</div>${c.incumbent?`<span class="incumbent-badge">Incumbent</span>`:""}</td>
+      <td><span class="tier-badge badge-${c.tier}">T${c.tier} - ${TIER_LABELS[c.tier]}</span></td>
+      <td>
+        <span class="lk-badge lk-badge-${c.likelihood}">${c.likelihood} - ${LIKELIHOOD_LABELS[c.likelihood]||c.likelihood}</span>
+        <div class="lk-rationale">${c.likelihoodRationale||""}</div>
+        ${lkSrcHtml}
+      </td>
+      <td>
+        <div class="evidence-text">${c.evidence}</div>
+        ${evSrcHtml}
+      </td>
+      <td><div class="notes-text">${c.notes||"\u2014"}</div></td>
+    </tr>`;
+  }).join("");
+}
+
+function render(){const f=getFiltered();const s=getSorted(f);renderSummary(f);renderLikelihoodSummary(f);renderTable(s);updateSortHeaders();}
+
+function updateSortHeaders(){document.querySelectorAll("th[data-col]").forEach(th=>{th.classList.toggle("sorted",th.dataset.col===sortCol);const icon=th.querySelector(".sort-icon");icon.textContent=th.dataset.col===sortCol?(sortDir===1?"\u2191":"\u2193"):"\u2195";});}
+
+["filterState","filterOffice","filterTier","filterLikelihood","filterSearch"].forEach(id=>{document.getElementById(id).addEventListener("input",render);});
+
+document.querySelectorAll("th[data-col]").forEach(th=>{th.addEventListener("click",()=>{const col=th.dataset.col;if(sortCol===col){sortDir*=-1;}else{sortCol=col;sortDir=1;}render();});});
+
+function resetFilters(){["filterState","filterOffice","filterTier","filterLikelihood"].forEach(id=>{document.getElementById(id).value="";});document.getElementById("filterSearch").value="";render();}
+
+document.getElementById("lastUpdated").textContent=`Data last researched: ${LAST_UPDATED}`;
+render();
+</script>
+</body>
+</html>
